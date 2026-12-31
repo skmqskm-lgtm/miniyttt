@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>MiniYouTube</title>
+<style>
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:#fff;min-height:100vh}
+header{padding:18px 16px;font-size:20px;font-weight:750}
+main{max-width:900px;margin:auto;padding:0 12px}
+.player{width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}
+iframe{width:100%;height:100%;border:0}
+.controls{display:flex;gap:8px;margin:16px 0}
+input{flex:1;min-width:0;background:#222;color:white;border:1px solid #444;border-radius:10px;padding:13px;font-size:15px}
+button{border:0;border-radius:10px;background:#f33;color:white;padding:0 18px;font-size:15px;font-weight:700}
+.note{color:#aaa;font-size:13px;line-height:1.5}
+</style>
+</head>
+<body>
+<header>▶ MiniYouTube</header>
+<main>
+  <div class="player" id="player"></div>
+  <div class="controls">
+    <input id="videoId" placeholder="YouTube 영상 ID 또는 링크" autocomplete="off">
+    <button id="load">재생</button>
+  </div>
+  <p class="note">단축어에서 영상 ID를 ?v= 뒤에 붙여 열면 자동 재생됩니다.</p>
+</main>
+<script>
+const input=document.getElementById('videoId');
+const player=document.getElementById('player');
+
+function extract(value){
+  const s=(value||'').trim();
+  if(!s)return '';
+  try{
+    const u=new URL(s);
+    if(u.searchParams.get('v'))return u.searchParams.get('v');
+    const parts=u.pathname.split('/').filter(Boolean);
+    return parts[parts.length-1]||'';
+  }catch(e){return s;}
+}
+
+function play(value){
+  const id=extract(value);
+  if(!/^[a-zA-Z0-9_-]{11}$/.test(id)){
+    player.innerHTML='<div style="height:100%;display:grid;place-items:center;color:#aaa">올바른 YouTube 영상 ID(11자)를 입력하세요.</div>';
+    return;
+  }
+  input.value=id;
+  const frame=document.createElement('iframe');
+  frame.src='https://www.youtube.com/embed/'+encodeURIComponent(id)+'?playsinline=1&rel=0';
+  frame.title='YouTube video player';
+  frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+  frame.allowFullscreen=true;
+  frame.referrerPolicy='strict-origin-when-cross-origin';
+  player.replaceChildren(frame);
+  const url=new URL(location.href);
+  url.searchParams.set('v',id);
+  history.replaceState({},'',url);
+}
+
+document.getElementById('load').addEventListener('click',()=>play(input.value));
+input.addEventListener('keydown',e=>{if(e.key==='Enter')play(input.value)});
+const initial=new URLSearchParams(location.search).get('v');
+if(initial)play(initial);
+else player.innerHTML='<div style="height:100%;display:grid;place-items:center;color:#aaa">영상 ID를 전달하거나 아래에 입력하세요.</div>';
+</script>
+</body>
+</html>
